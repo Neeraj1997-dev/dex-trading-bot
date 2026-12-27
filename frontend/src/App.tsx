@@ -15,7 +15,7 @@ import type { DashboardSnapshot, Signal, Tab, WhatsappStatus } from "./types";
 const REFRESH_MS = 8000;
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "overview", label: "Overview" },
+  { id: "overview", label: "Terminal" },
   { id: "signals", label: "Signals" },
   { id: "positions", label: "Positions" },
   { id: "orders", label: "Orders" },
@@ -36,7 +36,7 @@ type Theme = "light" | "dark";
 function initialTheme(): Theme {
   const saved = localStorage.getItem("dex_theme");
   if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "dark";
 }
 
 type Dialog = { kind: "kill" } | { kind: "stop" } | { kind: "pause" } | { kind: "auto" } | { kind: "approve"; signal: Signal };
@@ -330,7 +330,7 @@ export default function App() {
         </div>
       </nav>
 
-      <main id="main" className="main" tabIndex={-1}>
+      <main id="main" className={tab === "overview" ? "main wide" : "main"} tabIndex={-1}>
         <div className="notices">
           {loadError && (
             <div className="notice bad" role="alert">
@@ -383,9 +383,6 @@ export default function App() {
             busy={busy}
             decideLocked={busy || bot.kill_switch}
             onDecide={decide}
-            onNavigate={(id) => {
-              window.location.hash = id;
-            }}
             onRunCycle={() =>
               void run(api.runCycle, (r) =>
                 r?.skipped

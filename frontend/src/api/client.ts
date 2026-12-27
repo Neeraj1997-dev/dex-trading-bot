@@ -1,4 +1,4 @@
-import type { ChatMessage, DashboardSnapshot, RiskLimits, WhatsappStatus } from "../types";
+import type { Candle, CandleRange, ChatMessage, DashboardSnapshot, RiskLimits, WhatsappStatus } from "../types";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api/v1";
 
@@ -72,6 +72,8 @@ export const api = {
     }),
   runCycle: () =>
     request<{ skipped?: boolean; reason?: string; executed?: number; signals_created?: number }>("/bot/cycle", { method: "POST" }),
+  candles: (symbol: string, range: CandleRange) =>
+    request<Candle[]>(`/markets/${encodeURIComponent(symbol)}/candles?range=${range}`),
   chatHistory: () => request<{ messages: ChatMessage[] }>("/chat"),
   chatSend: (message: string) =>
     request<{ messages: ChatMessage[] }>("/chat", {

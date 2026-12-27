@@ -137,6 +137,16 @@ export interface WhatsappStatus {
   configured: boolean;
 }
 
+export type CandleRange = "1h" | "6h" | "24h";
+
+export interface Candle {
+  time: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
 export type Tab =
   | "overview"
   | "signals"

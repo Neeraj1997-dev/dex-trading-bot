@@ -52,6 +52,7 @@ from app.services.audit.service import write_audit
 from app.services.auth.deps import authenticate_user, require_admin
 from app.services.auth.security import create_access_token
 from app.services.container import AppContainer
+from app.services.market.candles import Candle, CandleRange
 
 router = APIRouter()
 
@@ -511,6 +512,16 @@ async def list_markets(user: UserDoc = Depends(require_admin)) -> List[dict]:
         }
         for m in docs
     ]
+
+
+@router.get("/markets/{symbol}/candles", response_model=List[Candle], tags=["market"])
+async def market_candles(
+    symbol: str,
+    request: Request,
+    range: CandleRange = "6h",
+    user: UserDoc = Depends(require_admin),
+) -> List[Candle]:
+    return await get_container(request).market.candles(symbol, range)
 
 
 @router.get("/notifications/whatsapp", tags=["notifications"])

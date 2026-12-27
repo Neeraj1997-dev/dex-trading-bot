@@ -23,17 +23,7 @@ export function Empty({ title, hint }: { title: string; hint: string }) {
   );
 }
 
-export function Meter({
-  label,
-  used,
-  limit,
-  text,
-}: {
-  label: string;
-  used: number;
-  limit: number;
-  text: string;
-}) {
+export function Meter({ label, used, limit, text }: { label: string; used: number; limit: number; text: string }) {
   const pct = limit > 0 ? Math.min(100, Math.max(0, (used / limit) * 100)) : 0;
   const tone = pct >= 100 ? "bad" : pct >= 75 ? "warn" : "neutral";
   return (
@@ -66,11 +56,14 @@ export function PriceTrack({
   target,
   entry,
   current,
+  bare,
 }: {
   stop: number;
   target: number;
   entry: number;
   current?: number;
+  /** Leave out the price labels, for tables that already list them. */
+  bare?: boolean;
 }) {
   const span = target - stop;
   const at = (n: number) => (span === 0 ? 50 : Math.min(100, Math.max(0, ((n - stop) / span) * 100)));
@@ -96,17 +89,19 @@ export function PriceTrack({
           <span className={`track-now ${winning ? "up" : "down"}`} style={{ left: `${nowAt}%` }} />
         )}
       </div>
-      <div className="track-labels">
-        <span>
-          Stop <b>{price(stop)}</b>
-        </span>
-        <span className="track-entry-label" style={{ left: `clamp(32%, ${entryAt}%, 68%)` }}>
-          Entry <b>{price(entry)}</b>
-        </span>
-        <span>
-          Target <b>{price(target)}</b>
-        </span>
-      </div>
+      {!bare && (
+        <div className="track-labels">
+          <span>
+            Stop <b>{price(stop)}</b>
+          </span>
+          <span className="track-entry-label" style={{ left: `clamp(32%, ${entryAt}%, 68%)` }}>
+            Entry <b>{price(entry)}</b>
+          </span>
+          <span>
+            Target <b>{price(target)}</b>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

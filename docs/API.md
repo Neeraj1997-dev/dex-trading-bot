@@ -92,6 +92,7 @@ Manually trigger one agent cycle. The agent still runs market data, analysis, an
 - `GET /orders`
 - `GET /signals`
 - `GET /markets`
+- `GET /markets/{symbol}/candles?range=1h|6h|24h` (OHLC built from stored prices)
 - `POST /signals/{id}/approve` with `{ "approve": true|false }`
 
 ## Architecture pipeline

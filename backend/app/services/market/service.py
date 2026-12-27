@@ -6,13 +6,21 @@ from typing import List, Optional
 
 from datetime import datetime, timedelta, timezone
 
+from pydantic import BaseModel
+
 from app.core.config import Settings
 from app.core.logging import get_logger
 from app.models.documents import BotStateDoc, MarketSnapshotDoc
 from app.models.schemas import MarketSnapshot
 from app.services.dex.base import DexClient
+from app.services.market.candles import RANGES, Candle, CandleRange, build_candles
 
 logger = get_logger(__name__)
+
+
+class PricePoint(BaseModel):
+    timestamp: datetime
+    price: float
 
 
 class MarketDataService:
@@ -61,6 +69,17 @@ class MarketDataService:
             source=doc.source,
             stale=doc.stale,
         )
+
+    async def candles(self, symbol: str, range_: CandleRange) -> List[Candle]:
+        lookback, bucket = RANGES[range_]
+        since = datetime.now(timezone.utc) - timedelta(seconds=lookback)
+        points = (
+            await MarketSnapshotDoc.find({"symbol": symbol, "timestamp": {"$gte": since}})
+            .sort("+timestamp")
+            .project(PricePoint)
+            .to_list()
+        )
+        return build_candles(((p.timestamp, p.price) for p in points), bucket)
 
     async def history(self, symbol: str, limit: int = 50) -> List[MarketSnapshot]:
         docs = (
