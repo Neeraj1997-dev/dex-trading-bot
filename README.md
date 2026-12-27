@@ -1,12 +1,16 @@
-# Automated DEX Trading Platform
+# Automated Trading Platform for Delta Exchange
 
-Production-oriented **Python + MongoDB** trading platform with OpenAI structured market analysis, deterministic risk controls, paper/manual/auto modes, and a React monitoring dashboard.
+A trading bot for gold, Bitcoin and Ethereum on [Delta Exchange](https://docs.delta.exchange/#introduction). OpenAI suggests trades, fixed risk rules decide whether they are allowed, and a React dashboard shows what the bot is doing. Built with Python, FastAPI and MongoDB.
 
-> Start in **PAPER** mode. AI never bypasses risk. Private keys and API secrets stay server-side only.
+> Fills are simulated by default. Real orders are possible once `DELTA_LIVE_TRADING=true` and Delta API keys are set. Read [Real orders](#real-orders) before you do that.
+>
+> This project is not financial advice. Trading can lose money.
+
+**Contents:** [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start-docker) · [Trading modes](#trading-modes) · [Real orders](#real-orders) · [Configuration](#configuration) · [Local development](#local-development) · [Deployment](#deployment-notes)
 
 ## Screenshots
 
-These use sample data, not real trades or results.
+These use sample data, not real trades or results. They show the new terminal design, which is on the [`ui-terminal`](https://github.com/Neeraj1997-dev/dex-trading-bot/tree/ui-terminal) branch and not yet in `main`.
 
 ### Terminal
 
@@ -55,14 +59,15 @@ Market Data → Strategy / AI Analysis → Risk Engine → Trade Executor → Po
 
 | Layer | Responsibility |
 |---|---|
-| **Market** | Fetch prices/liquidity/volume from DEX (paper/mock/1inch) and store history in MongoDB |
+| **Market** | Fetch prices, volume and liquidity from Delta and store history in MongoDB |
 | **AI** | OpenAI structured JSON analysis (`BUY` / `SELL` / `NO_TRADE`) with Pydantic validation |
 | **Agent** | Walks observe → analyze → risk → act, records the step, and never sends an order itself |
 | **Risk** | Deterministic limits: size, daily loss, trades, exposure, SL/TP, slippage, liquidity, gas, confidence |
 | **Executor** | Submit orders, record request/response/tx hash; duplicate-signal protection |
 | **Positions** | Track entry/current/PnL/fees; auto-close on take-profit or stop-loss |
 | **Circuit breaker** | Trips on volatility spikes, repeated failures, or excessive daily loss |
-| **Kill switch** | Immediately disables new trades |
+| **Kill switch** | Stops all trading, including automatic exits, until you reset it |
+| **Chat** | Answers questions about prices, positions and the bot. It never places orders |
 
 ## Stack
 
@@ -73,20 +78,20 @@ Market Data → Strategy / AI Analysis → Risk Engine → Trade Executor → Po
 - **Frontend:** React + Vite TypeScript dashboard
 - **Ops:** Docker Compose, structured JSON logs, audit trail
 
-## Quick start (Docker + Delta)
+## Quick start (Docker)
 
 ```bash
 cp .env.example .env
-# Optional: set DELTA_API_KEY / DELTA_API_SECRET for private endpoints
-# Keep DELTA_LIVE_TRADING=false until you want real orders
+# Change JWT_SECRET and ADMIN_PASSWORD in .env
 docker compose up -d --build
 ```
 
-- API / docs: http://localhost:8080/docs  
-- Dashboard: http://localhost:3000  
-- Login: `admin@localhost` / `ChangeMeNow!123`
+- Dashboard: http://localhost:3000
+- API docs: http://localhost:8080/docs
 
-By default the bot uses **live Delta public tickers** for gold (`XAUTUSD`), Bitcoin (`BTCUSD`), and Ethereum (`ETHUSD`) with **PAPER** fills (simulated). Set `DELTA_LIVE_TRADING=true` plus API credentials only when ready for real orders.
+Sign in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`, then press **Start**. The bot is stopped until you do.
+
+You don't need any API keys to try it. Prices come from Delta's public tickers for gold (`XAUTUSD`), Bitcoin (`BTCUSD`) and Ethereum (`ETHUSD`), and fills are simulated. Without `OPENAI_API_KEY`, a simple built-in analysis is used instead of OpenAI.
 
 ## Local development
 
@@ -128,9 +133,28 @@ pytest -q
 
 | Mode | Behavior |
 |---|---|
-| **PAPER** | Simulate fills via paper DEX (default, no real funds) |
-| **MANUAL_APPROVAL** | AI+risk produce signals; user approves in dashboard |
-| **AUTO** | Execute after risk checks (live DEX requires server-side wallet config) |
+| **PAPER** | Trades that pass the risk checks are placed automatically. This is the default |
+| **MANUAL_APPROVAL** | Trades that pass the risk checks wait for you to approve them in the dashboard |
+| **AUTO** | Trades that pass the risk checks are placed automatically |
+
+The mode does not decide whether an order is real. That depends on the settings below.
+
+## Real orders
+
+With `DEX_PROVIDER=delta`, an order is real only when **all three** are set in `.env`:
+
+- `DELTA_LIVE_TRADING=true`
+- `DELTA_API_KEY`
+- `DELTA_API_SECRET`
+
+If any of them is missing, the fill is simulated at the live Delta price.
+
+> **Warning:** once all three are set, orders are real in **every** mode, including `PAPER`. For simulated trading, keep `DELTA_LIVE_TRADING=false`.
+
+Also know this before going live:
+
+- **Exits only run while the bot is running.** Stop-loss and take-profit are checked by the bot, not placed on the exchange. Stop, pause, the kill switch and an open circuit breaker all halt them, so close open positions on Delta yourself.
+- **Order size is approximate.** It is worked out from price, not from Delta's contract value, and is never below one contract. Check real sizes on the [Delta testnet](https://cdn-ind.testnet.deltaex.org) first by changing `DEX_BASE_URL`.
 
 ## WhatsApp notifications (optional)
 
@@ -151,26 +175,36 @@ CALLMEBOT_APIKEY=your_key_here
 
 When enabled, alerts cover bot start/stop/kill, signals, order fills/failures, position exits, and circuit breaker.
 
+## Safety
+
 - AI responses must pass `AiAnalysis` schema validation before risk/execution
 - Risk engine independently enforces all limits
 - Signal fingerprints prevent duplicate execution in the same time bucket
 - Stale market data, kill switch, and circuit breaker block new entries
+- The app refuses to start with `ENVIRONMENT=production` if the default `JWT_SECRET` or `ADMIN_PASSWORD` is still in use
 - Audit logs redact secrets (`key`, `secret`, `password`, `private`, …)
-- Wallet private keys are never sent to the frontend or OpenAI
-- Live 1inch broadcast is gated in this template; use paper mode first
+- API secrets and private keys are never sent to the frontend or OpenAI
+- Live 1inch orders are disabled in this project
 
 ## Configuration
 
-See [`.env.example`](.env.example). Important variables:
+See [`.env.example`](.env.example) for the full list. The main ones:
 
 | Variable | Purpose |
 |---|---|
 | `MONGODB_URI` / `MONGODB_DB` | MongoDB connection |
-| `JWT_SECRET` | Auth signing (≥32 chars) |
-| `OPENAI_API_KEY` | Optional; heuristic fallback if unset |
-| `DEX_PROVIDER` | `paper` \| `mock` \| `oneinch` |
+| `JWT_SECRET` | Signs logins (at least 32 characters) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First admin account |
+| `OPENAI_API_KEY` | Optional. A built-in analysis is used if unset |
+| `DEX_PROVIDER` | `delta` (default) \| `paper` \| `mock` \| `oneinch` |
+| `DEX_BASE_URL` | Delta API address (production or testnet) |
+| `DELTA_API_KEY` / `DELTA_API_SECRET` | Needed only for real orders |
+| `DELTA_LIVE_TRADING` | `false` by default. See [Real orders](#real-orders) |
 | `TRADING_MODE` | `PAPER` \| `MANUAL_APPROVAL` \| `AUTO` |
-| `WALLET_PRIVATE_KEY` | Server-only; required for live AUTO (not exposed) |
+| `TRADING_PAIRS` | Markets to trade, separated by commas |
+
+- **First start only:** the admin account, trading mode, markets, risk limits and starting balance are saved to MongoDB the first time the app starts. Later changes in `.env` don't affect them. Change the mode, markets and risk limits in the dashboard under **Settings**.
+- **Docker:** `docker-compose.yml` sets `MONGODB_URI`, `MONGODB_DB`, `DEX_PROVIDER`, `DEX_BASE_URL`, `TRADING_MODE`, `TRADING_PAIRS` and `CORS_ORIGINS` itself, which overrides `.env`. Edit them there.
 
 ## API documentation
 
@@ -187,21 +221,23 @@ backend/app/
   services/
     market/ ai/ risk/ executor/ position/
     dex/ engine/ agent/ circuit/ audit/ auth/
+    chat/ notify/
   workers/           # APScheduler cycles
+backend/tests/       # Unit and integration tests
 frontend/            # React dashboard
-docs/                # API docs
+docs/                # API docs, system design, screenshots
 docker-compose.yml
 ```
 
 ## Deployment notes
 
-1. Change `JWT_SECRET` and `ADMIN_PASSWORD`
-2. Keep `TRADING_MODE=PAPER` until paper results look sane
-3. Store `OPENAI_API_KEY`, `DEX_API_KEY`, and `WALLET_PRIVATE_KEY` in a secrets manager
+1. Set `ENVIRONMENT=production`, and change `JWT_SECRET` and `ADMIN_PASSWORD` before the first start
+2. Keep `DELTA_LIVE_TRADING=false` until simulated results look sane
+3. Store `OPENAI_API_KEY`, `DELTA_API_KEY` and `DELTA_API_SECRET` in a secrets manager
 4. Put TLS termination in front of the API
 5. Restrict MongoDB network access
 6. Monitor audit logs and circuit-breaker events
 
 ## License
 
-See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE).
