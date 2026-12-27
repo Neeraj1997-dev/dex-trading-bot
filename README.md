@@ -102,7 +102,7 @@ WhatsApp alerts are **disabled by default**. To enable:
 
 ```bash
 WHATSAPP_ENABLED=true
-WHATSAPP_TO=6206240867
+WHATSAPP_TO=your_whatsapp_number
 WHATSAPP_PROVIDER=callmebot
 CALLMEBOT_APIKEY=your_key_here
 ```
