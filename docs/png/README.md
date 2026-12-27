@@ -1,8 +1,6 @@
 # System design
 
-Architecture diagram for the DEX trading platform.
-
-![System design](system-design.png)
+Architecture summary for the DEX trading platform.
 
 Full write-up: [SYSTEM_DESIGN.md](../SYSTEM_DESIGN.md)
 

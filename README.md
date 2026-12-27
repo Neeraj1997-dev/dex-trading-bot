@@ -47,9 +47,7 @@ Price chart, positions, approvals and risk limits on one screen.
 
 ## Architecture
 
-Diagram and notes: [docs/png/README.md](docs/png/README.md) · [full system design](docs/SYSTEM_DESIGN.md)
-
-![System design](docs/png/system-design.png)
+Notes: [design summary](docs/png/README.md) and [full system design](docs/SYSTEM_DESIGN.md)
 
 ```
 Market Data → Strategy / AI Analysis → Risk Engine → Trade Executor → Position Manager → Monitoring

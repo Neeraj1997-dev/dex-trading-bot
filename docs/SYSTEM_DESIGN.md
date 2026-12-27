@@ -2,8 +2,6 @@
 
 Automated trading console for [Delta Exchange](https://docs.delta.exchange/#introduction). The model may suggest a trade. Deterministic risk rules decide whether an order is allowed.
 
-![System design](png/system-design.png)
-
 ## 1. Purpose
 
 | Goal | How it is met |
@@ -168,7 +166,7 @@ backend/app
     notify            optional WhatsApp
   workers             APScheduler
 frontend              React dashboard
-docs/png              system-design.png
+docs/png              design summary
 docker-compose.yml
 ```
 
