@@ -99,6 +99,7 @@ export interface DashboardSnapshot {
     take_profit: number;
     stop_loss: number;
     reasoning_summary: string;
+    risk_rejections?: Array<{ code: string; message: string; rule: string }> | null;
     created_at: string;
   }>;
   connections: {
@@ -121,7 +122,27 @@ export interface DashboardSnapshot {
     symbol: string;
     pnl_usd: number;
     reason: string;
+    entry_price: number;
     exit_price: number;
     created_at: string;
   }>;
 }
+
+export type Signal = DashboardSnapshot["signals"][number];
+
+export interface WhatsappStatus {
+  enabled: boolean;
+  provider: string;
+  to: string;
+  configured: boolean;
+}
+
+export type Tab =
+  | "overview"
+  | "signals"
+  | "positions"
+  | "orders"
+  | "history"
+  | "markets"
+  | "chat"
+  | "settings";

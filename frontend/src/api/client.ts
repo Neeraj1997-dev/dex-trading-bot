@@ -1,4 +1,4 @@
-import type { ChatMessage, DashboardSnapshot, RiskLimits } from "../types";
+import type { ChatMessage, DashboardSnapshot, RiskLimits, WhatsappStatus } from "../types";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api/v1";
 
@@ -9,18 +9,36 @@ function authHeaders(): HeadersInit {
     : { "Content-Type": "application/json" };
 }
 
+export class SessionExpiredError extends Error {}
+
+/** FastAPI sends a string for our own errors and a list for validation errors. */
+function errorText(detail: unknown, fallback: string): string {
+  if (typeof detail === "string" && detail) return detail;
+  if (Array.isArray(detail)) {
+    const text = detail.map((d) => d?.msg).filter(Boolean).join(". ");
+    if (text) return text;
+  }
+  return fallback;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { ...authHeaders(), ...(init?.headers || {}) },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { ...authHeaders(), ...(init?.headers || {}) },
+    });
+  } catch {
+    throw new Error("Can't reach the trading API. Check that it is running.");
+  }
   if (res.status === 401) {
+    if (path === "/auth/login") throw new Error("Wrong email or password");
     localStorage.removeItem("dex_token");
-    throw new Error("Unauthorized");
+    throw new SessionExpiredError("Your session expired. Sign in again.");
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail || res.statusText);
+    throw new Error(errorText(body.detail, res.statusText || `Request failed (${res.status})`));
   }
   return res.json() as Promise<T>;
 }
@@ -52,7 +70,8 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ symbol, enabled }),
     }),
-  runCycle: () => request("/bot/cycle", { method: "POST" }),
+  runCycle: () =>
+    request<{ skipped?: boolean; reason?: string; executed?: number; signals_created?: number }>("/bot/cycle", { method: "POST" }),
   chatHistory: () => request<{ messages: ChatMessage[] }>("/chat"),
   chatSend: (message: string) =>
     request<{ messages: ChatMessage[] }>("/chat", {
@@ -64,13 +83,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ approve }),
     }),
-  whatsappStatus: () =>
-    request<{
-      enabled: boolean;
-      provider: string;
-      to: string;
-      configured: boolean;
-    }>("/notifications/whatsapp"),
+  whatsappStatus: () => request<WhatsappStatus>("/notifications/whatsapp"),
   whatsappTest: () =>
     request<{ success: boolean; to: string }>("/notifications/whatsapp/test", {
       method: "POST",

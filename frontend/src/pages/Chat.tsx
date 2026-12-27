@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { api } from "./api/client";
-import type { ChatMessage } from "./types";
+import { api } from "../api/client";
+import { PageHeader } from "../components/ui";
+import type { ChatMessage } from "../types";
 
 const PROMPTS = ["Gold price", "Bitcoin and Ethereum", "Portfolio", "Open positions"];
 
@@ -55,28 +56,27 @@ export function ChatPanel() {
 
   return (
     <>
-      <div className="page-header">
-        <div>
-          <h1>Trading chat</h1>
-          <p>Ask about gold, Bitcoin, Ethereum, positions, and the agent. Chat cannot place orders.</p>
-        </div>
-      </div>
-      <div className="card chat-panel">
-        <div className="chat-log" ref={logRef}>
+      <PageHeader title="Chat" hint="Ask about prices, positions and the bot. Chat can't place orders." />
+      <section className="panel chat">
+        <div className="chat-log" ref={logRef} role="log" aria-label="Messages" tabIndex={0}>
           {messages.length === 0 && (
             <div className="chat-empty">
-              Ask for a live quote or the portfolio. Orders still go through the risk engine.
+              Ask for a price or how your portfolio is doing, or pick a question below.
             </div>
           )}
           {messages.map((message) => (
             <div key={message.id} className={`chat-bubble ${message.role}`}>
-              <div className="chat-role">{message.role === "user" ? "You" : "Desk"}</div>
+              <div className="chat-role">{message.role === "user" ? "You" : "Bot"}</div>
               <p>{message.content}</p>
             </div>
           ))}
-          {busy && <div className="chat-bubble assistant">Checking the desk…</div>}
+          {busy && <div className="chat-bubble assistant">Looking that up…</div>}
         </div>
-        {error && <div className="alert error chat-error">{error}</div>}
+        {error && (
+          <div className="notice bad" role="alert">
+            {error}
+          </div>
+        )}
         <div className="chat-prompts">
           {PROMPTS.map((prompt) => (
             <button key={prompt} type="button" className="btn btn-sm" disabled={busy} onClick={() => void send(prompt)}>
@@ -96,7 +96,7 @@ export function ChatPanel() {
             Send
           </button>
         </form>
-      </div>
+      </section>
     </>
   );
 }
