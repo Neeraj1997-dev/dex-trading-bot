@@ -4,11 +4,50 @@ Production-oriented **Python + MongoDB** trading platform with OpenAI structured
 
 > Start in **PAPER** mode. AI never bypasses risk. Private keys and API secrets stay server-side only.
 
+## Screenshots
+
+These use sample data, not real trades or results.
+
+### Terminal
+
+Price chart, positions, approvals and risk limits on one screen.
+
+![Trading terminal, dark theme](docs/screenshots/terminal.png)
+
+<details>
+<summary>Light theme</summary>
+
+![Trading terminal, light theme](docs/screenshots/terminal-light.png)
+
+</details>
+
+### Pages
+
+| Signals | Positions |
+|---|---|
+| ![Signals page](docs/screenshots/signals.png) | ![Positions page](docs/screenshots/positions.png) |
+
+| Orders | History |
+|---|---|
+| ![Orders page](docs/screenshots/orders.png) | ![History page](docs/screenshots/history.png) |
+
+| Markets | Chat |
+|---|---|
+| ![Markets page](docs/screenshots/markets.png) | ![Chat page](docs/screenshots/chat.png) |
+
+| Settings | Sign in |
+|---|---|
+| ![Settings page](docs/screenshots/settings.png) | ![Sign-in page](docs/screenshots/sign-in.png) |
+
+### Phone
+
+| Terminal | Signals | Positions |
+|---|---|---|
+| ![Terminal on a phone](docs/screenshots/phone-terminal.png) | ![Signals on a phone](docs/screenshots/phone-signals.png) | ![Positions on a phone](docs/screenshots/phone-positions.png) |
+
 ## Architecture
 
-Diagram and notes: [docs/png/README.md](docs/png/README.md) · [full system design](docs/SYSTEM_DESIGN.md)
-
-![System design](docs/png/system-design.png)
+Notes: [design summary](docs/png/README.md) and [full system design](docs/SYSTEM_DESIGN.md)
 
 ```
 Market Data → Strategy / AI Analysis → Risk Engine → Trade Executor → Position Manager → Monitoring
